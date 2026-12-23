@@ -342,6 +342,11 @@
       background: #F6FEF8;
     }
 
+    .check-item.failed {
+      border-color: #FCA5A5;
+      background: #FEF2F2;
+    }
+
     .check-item.missing {
       border-color: var(--red);
       background: #FFF5F5;
@@ -381,6 +386,11 @@
       color: var(--white);
     }
 
+    .check-item.failed .check-num {
+      background: var(--red);
+      color: var(--white);
+    }
+
     .check-text {
       font-size: 13.8px;
       font-weight: 600;
@@ -413,12 +423,117 @@
       background: var(--orange-soft);
     }
 
-    /* All selected options turn GREEN as requested */
     .opt-btn.selected {
       background: var(--green);
       border-color: var(--green-dark);
       color: var(--white);
       box-shadow: 0 2px 8px rgba(22, 163, 74, 0.28);
+    }
+
+    .opt-btn.selected-bad {
+      background: var(--red);
+      border-color: #B91C1C;
+      color: var(--white);
+      box-shadow: 0 2px 8px rgba(220, 38, 38, 0.3);
+    }
+
+    /* Inline issue note + photo box when Uygun Degil is selected */
+    .issue-box {
+      display: none;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed #FCA5A5;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .check-item.failed .issue-box {
+      display: flex;
+    }
+
+    .issue-note {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1.5px solid #FCA5A5;
+      background: var(--white);
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--ink);
+    }
+
+    .issue-note:focus {
+      outline: none;
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+    }
+
+    .photo-upload-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .photo-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 9px;
+      border: 1.5px dashed var(--orange);
+      background: var(--orange-soft);
+      color: var(--orange-dark);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .check-item.failed .photo-btn {
+      border-color: var(--red);
+      background: var(--white);
+      color: var(--red);
+    }
+
+    .thumb-strip {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    .thumb {
+      position: relative;
+      width: 64px;
+      height: 64px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+    }
+
+    .thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .thumb button {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(15, 23, 42, 0.78);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
     }
 
     /* Sticky Submit Footer */
@@ -700,15 +815,28 @@
       <div class="check-list" id="kontrollerList"></div>
     </section>
 
-    <!-- Step 4: Notes -->
+    <!-- Step 4: Notes & Photos -->
     <section class="card">
       <div class="card-title">
-        <span>4. Notlar / Arıza Açıklaması</span>
+        <span>4. Notlar ve Fotoğraflar</span>
         <span class="tag" style="background:#F1F5F9;color:var(--slate);border-color:var(--border);">Opsiyonel</span>
       </div>
-      <div class="field">
-        <label for="notesInput">Varsa "Uygun Değil" maddeleri veya saha notunuzu yazın</label>
-        <textarea id="notesInput" class="textarea" rows="3" placeholder="Örn: Sağ arka sinyal ampulü zayıf, servise bilgi verildi..."></textarea>
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="field">
+          <label for="notesInput">Genel Not / Arıza Açıklaması</label>
+          <textarea id="notesInput" class="textarea" rows="3" placeholder="Örn: Sağ arka sinyal ampulü zayıf, servise bilgi verildi..."></textarea>
+        </div>
+        <div class="field">
+          <label>Araç / Hasar / Saha Fotoğrafı Ekle (Kamera veya Galeri)</label>
+          <div class="photo-upload-row">
+            <label class="photo-btn">
+              📷 Fotoğraf Çek / Seç
+              <input type="file" accept="image/*" capture="environment" multiple style="display:none;" onchange="addGeneralPhotos(this)" />
+            </label>
+            <span style="font-size:12px;color:var(--muted);" id="generalPhotoHint">Birden fazla fotoğraf ekleyebilirsiniz.</span>
+          </div>
+          <div class="thumb-strip" id="generalThumbs"></div>
+        </div>
       </div>
     </section>
 
@@ -739,6 +867,9 @@
         <a id="waSendLink" href="#" target="_blank" rel="noopener" class="action-btn action-wa">
           💬 WhatsApp ile Gönder
         </a>
+        <button type="button" id="sharePhotosBtn" class="action-btn" style="background:#128C7E;color:#fff;display:none;" onclick="shareWithPhotos()">
+          📷 Fotoğraflarla Paylaş (WhatsApp)
+        </button>
         <a id="mailSendLink" href="#" class="action-btn action-mail">
           ✉️ E-posta ile Gönder
         </a>
@@ -792,6 +923,10 @@
     const ALL_ITEMS = [...BELGELER, ...KONTROLLER];
     const TOTAL = ALL_ITEMS.length; // 27
     const answers = {};
+    const itemNotes = {};
+    const itemPhotos = {};   // idx -> [{ file, url }]
+    const generalPhotos = []; // [{ file, url }]
+    let lastReportText = "";
     let selectedVehicle = "";
     let detectedIp = "";
     let coords = null;
@@ -822,6 +957,16 @@
               <button type="button" class="opt-btn" onclick="choose(${idx}, 'Uygun Değil', this)">Uygun Değil</button>
               <button type="button" class="opt-btn" onclick="choose(${idx}, 'N/A', this)">N/A (İhtiyaç yok)</button>
             </div>
+            <div class="issue-box" id="issue-${idx}">
+              <input type="text" class="issue-note" placeholder="Uygun değil açıklaması / not ekleyin..." oninput="itemNotes[${idx}] = this.value" />
+              <div class="photo-upload-row">
+                <label class="photo-btn">
+                  📷 Arıza Fotoğrafı Ekle
+                  <input type="file" accept="image/*" capture="environment" multiple style="display:none;" onchange="addItemPhotos(${idx}, this)" />
+                </label>
+              </div>
+              <div class="thumb-strip" id="thumbs-${idx}"></div>
+            </div>
           </div>
         `;
       }).join("");
@@ -830,11 +975,109 @@
     function choose(idx, val, btn) {
       answers[idx] = val;
       const card = document.getElementById("item-" + idx);
-      card.classList.remove("missing");
-      card.classList.add("answered");
-      card.querySelectorAll(".opt-btn").forEach(b => b.classList.remove("selected"));
-      btn.classList.add("selected");
+      card.classList.remove("missing", "answered", "failed");
+      card.querySelectorAll(".opt-btn").forEach(b => b.classList.remove("selected", "selected-bad"));
+      if (val === "Uygun Değil") {
+        card.classList.add("failed");
+        btn.classList.add("selected-bad");
+      } else {
+        card.classList.add("answered");
+        btn.classList.add("selected");
+      }
       updateProgress();
+    }
+
+    function compressImage(file) {
+      return new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 1200;
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+              else { w = Math.round(w * maxDim / h); h = maxDim; }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w; canvas.height = h;
+            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+            canvas.toBlob(blob => {
+              const outFile = blob ? new File([blob], file.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" }) : file;
+              resolve({ file: outFile, url: URL.createObjectURL(outFile) });
+            }, "image/jpeg", 0.78);
+          };
+          img.onerror = () => resolve({ file, url: URL.createObjectURL(file) });
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function addItemPhotos(idx, input) {
+      if (!itemPhotos[idx]) itemPhotos[idx] = [];
+      for (const f of input.files) {
+        itemPhotos[idx].push(await compressImage(f));
+      }
+      input.value = "";
+      renderItemThumbs(idx);
+    }
+
+    function removeItemPhoto(idx, pos) {
+      if (!itemPhotos[idx]) return;
+      URL.revokeObjectURL(itemPhotos[idx][pos].url);
+      itemPhotos[idx].splice(pos, 1);
+      renderItemThumbs(idx);
+    }
+
+    function renderItemThumbs(idx) {
+      const strip = document.getElementById("thumbs-" + idx);
+      const list = itemPhotos[idx] || [];
+      strip.innerHTML = list.map((p, i) => `
+        <div class="thumb">
+          <img src="${p.url}" alt="Fotoğraf" />
+          <button type="button" onclick="removeItemPhoto(${idx}, ${i})">✕</button>
+        </div>
+      `).join("");
+    }
+
+    async function addGeneralPhotos(input) {
+      for (const f of input.files) {
+        generalPhotos.push(await compressImage(f));
+      }
+      input.value = "";
+      renderGeneralThumbs();
+    }
+
+    function removeGeneralPhoto(pos) {
+      URL.revokeObjectURL(generalPhotos[pos].url);
+      generalPhotos.splice(pos, 1);
+      renderGeneralThumbs();
+    }
+
+    function renderGeneralThumbs() {
+      const strip = document.getElementById("generalThumbs");
+      strip.innerHTML = generalPhotos.map((p, i) => `
+        <div class="thumb">
+          <img src="${p.url}" alt="Fotoğraf" />
+          <button type="button" onclick="removeGeneralPhoto(${i})">✕</button>
+        </div>
+      `).join("");
+      document.getElementById("generalPhotoHint").textContent =
+        generalPhotos.length ? `${generalPhotos.length} fotoğraf eklendi.` : "Birden fazla fotoğraf ekleyebilirsiniz.";
+    }
+
+    function collectAllPhotoFiles() {
+      const files = [];
+      Object.keys(itemPhotos).forEach(idx => {
+        (itemPhotos[idx] || []).forEach((p, i) => {
+          files.push(new File([p.file], `madde-${Number(idx) + 1}-foto-${i + 1}.jpg`, { type: "image/jpeg" }));
+        });
+      });
+      generalPhotos.forEach((p, i) => {
+        files.push(new File([p.file], `genel-foto-${i + 1}.jpg`, { type: "image/jpeg" }));
+      });
+      return files;
     }
 
     function selectVehicle(btn) {
@@ -1016,10 +1259,17 @@
       let uygun = 0, uygunDegil = [], na = 0;
       ALL_ITEMS.forEach((txt, i) => {
         if (answers[i] === "Uygun") uygun++;
-        else if (answers[i] === "Uygun Değil") uygunDegil.push(`${i + 1}. ${txt}`);
-        else na++;
+        else if (answers[i] === "Uygun Değil") {
+          const note = (itemNotes[i] || "").trim();
+          const pCount = (itemPhotos[i] || []).length;
+          let detail = `${i + 1}. ${txt}`;
+          if (note) detail += ` — Not: ${note}`;
+          if (pCount) detail += ` [${pCount} fotoğraf]`;
+          uygunDegil.push(detail);
+        } else na++;
       });
 
+      const totalPhotos = collectAllPhotoFiles().length;
       const lines = [
         "BORUSAN HEAVY — GÜNLÜK ARAÇ KONTROL LİSTESİ",
         `Tarih/Saat: ${formatNow()}`,
@@ -1035,17 +1285,19 @@
         "------------------------------",
         `ÖZET: ✅ Uygun: ${uygun} | ❌ Uygun Değil: ${uygunDegil.length} | ⚪ N/A: ${na}`
       );
+      if (totalPhotos > 0) lines.push(`📷 Eklenen Fotoğraf: ${totalPhotos} adet`);
       if (uygunDegil.length) {
         lines.push("", "⚠️ UYGUN DEĞİL İŞARETLENEN MADDELER:");
         uygunDegil.forEach(item => lines.push(" - " + item));
       } else {
         lines.push("Araç tüm kontrollerden uygun geçti.");
       }
-      if (notes) lines.push("", `NOTLAR: ${notes}`);
+      if (notes) lines.push("", `GENEL NOTLAR: ${notes}`);
       lines.push("", "DETAYLI KONTROL LİSTESİ:");
       ALL_ITEMS.forEach((txt, i) => {
         const icon = answers[i] === "Uygun" ? "✅" : (answers[i] === "Uygun Değil" ? "❌" : "⚪");
-        lines.push(`${i + 1}. ${icon} ${txt}: ${answers[i]}`);
+        const note = (itemNotes[i] || "").trim();
+        lines.push(`${i + 1}. ${icon} ${txt}: ${answers[i]}${note ? " (" + note + ")" : ""}`);
       });
       return lines.join("\n");
     }
@@ -1074,6 +1326,7 @@
 
       saveProfile();
       const report = buildReportText();
+      lastReportText = report;
       document.getElementById("summaryPreview").textContent = report;
 
       const waBase = CONFIG.targetWhatsAppPhone
@@ -1081,21 +1334,32 @@
         : `https://wa.me/?text=`;
       document.getElementById("waSendLink").href = waBase + encodeURIComponent(report);
 
+      const allPhotos = collectAllPhotoFiles();
+      const shareBtn = document.getElementById("sharePhotosBtn");
+      shareBtn.style.display = (allPhotos.length > 0 && navigator.canShare && navigator.canShare({ files: allPhotos })) ? "flex" : "none";
+
       const subject = `Borusan Heavy Araç Checklist — ${plate.toUpperCase()} (${name}) — ${document.getElementById("todayBadge").textContent}`;
       const mailTo = `mailto:${CONFIG.targetEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(report)}`;
       document.getElementById("mailSendLink").href = mailTo;
 
-      // Eğer hedef e-posta tanımlıysa arka planda FormSubmit ile otomatik mail de gönder
       const mailStatus = document.getElementById("mailStatusText");
       if (CONFIG.targetEmail) {
-        mailStatus.textContent = "E-posta arka planda gönderiliyor...";
+        mailStatus.textContent = allPhotos.length
+          ? `E-posta ve ${allPhotos.length} fotoğraf arka planda gönderiliyor...`
+          : "E-posta arka planda gönderiliyor...";
         try {
+          const fd = new FormData();
+          fd.append("_subject", subject);
+          fd.append("rapor", report);
+          allPhotos.forEach((f, idx) => fd.append(`attachment_${idx + 1}`, f, f.name));
           await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(CONFIG.targetEmail)}`, {
             method: "POST",
-            headers: { "Content-Type": "application/json", "Accept": "application/json" },
-            body: JSON.stringify({ _subject: subject, rapor: report })
+            headers: { "Accept": "application/json" },
+            body: fd
           });
-          mailStatus.textContent = `✓ E-posta (${CONFIG.targetEmail}) otomatik gönderildi! WhatsApp için aşağıdan onaylayın.`;
+          mailStatus.textContent = allPhotos.length
+            ? `✓ E-posta + ${allPhotos.length} fotoğraf (${CONFIG.targetEmail}) gönderildi! WhatsApp için aşağıdan onaylayın.`
+            : `✓ E-posta (${CONFIG.targetEmail}) otomatik gönderildi! WhatsApp için aşağıdan onaylayın.`;
         } catch {
           mailStatus.textContent = "Rapor hazır — aşağıdaki butonlarla WhatsApp ve E-posta gönderebilirsiniz.";
         }
@@ -1104,6 +1368,13 @@
       }
 
       document.getElementById("sendModal").classList.add("open");
+    }
+
+    async function shareWithPhotos() {
+      const files = collectAllPhotoFiles();
+      try {
+        await navigator.share({ title: "Borusan Heavy Araç Checklist", text: lastReportText, files });
+      } catch {}
     }
 
     function closeModal() {
