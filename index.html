@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Borusan Heavy — Günlük Araç Kontrol Listesi</title>
+  <style>
+    :root {
+      --orange: #EE7203;
+      --orange-dark: #CC5E00;
+      --orange-soft: #FFF4EA;
+      --orange-border: #FBCFA6;
+      --white: #FFFFFF;
+      --bg: #F8FAFC;
+      --ink: #0F172A;
+      --slate: #475569;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --green: #16A34A;
+      --green-dark: #15803D;
+      --green-soft: #DCFCE7;
+      --green-border: #86EFAC;
+      --red: #DC2626;
+      --red-soft: #FEE2E2;
+      --radius: 14px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+      padding-bottom: 110px;
+    }
+
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, var(--orange) 0%, #DF6500 100%);
+      color: var(--white);
+      padding: 20px 16px 22px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      box-shadow: 0 4px 16px rgba(238, 114, 3, 0.25);
+    }
+
+    .header-inner {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--white);
+      color: var(--orange);
+      font-weight: 900;
+      font-size: 16px;
+      display: grid;
+      place-items: center;
+      letter-spacing: -0.5px;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 16.5px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      line-height: 1.2;
+    }
+
+    .brand p {
+      font-size: 12px;
+      opacity: 0.92;
+      margin-top: 2px;
+    }
+
+    .date-badge {
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    /* Progress bar inside sticky header */
+    .progress-wrap {
+      margin-top: 14px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      opacity: 0.96;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.28);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #FFFFFF;
+      border-radius: 999px;
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+
+    .progress-fill.complete {
+      background: #4ADE80;
+    }
+
+    /* Container */
+    .container {
+      max-width: 720px;
+      margin: 18px auto 0;
+      padding: 0 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Recognized driver banner */
+    .welcome-banner {
+      background: var(--green-soft);
+      border: 1px solid var(--green-border);
+      color: var(--green-dark);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      font-size: 13px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .welcome-banner.show { display: flex; }
+
+    .welcome-banner button {
+      background: var(--white);
+      border: 1px solid var(--green-border);
+      color: var(--green-dark);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--orange-soft);
+    }
+
+    .card-title span.tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--orange-soft);
+      color: var(--orange-dark);
+      border: 1px solid var(--orange-border);
+    }
+
+    /* Form fields */
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field.full { grid-column: 1 / -1; }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--slate);
+    }
+
+    .field label .req { color: var(--orange); }
+
+    .input, .textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      font-size: 14.5px;
+      font-family: inherit;
+      color: var(--ink);
+      background: var(--white);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input:focus, .textarea:focus {
+      outline: none;
+      border-color: var(--orange);
+      box-shadow: 0 0 0 3px rgba(238, 114, 3, 0.14);
+    }
+
+    .input.filled {
+      border-color: var(--green-border);
+      background: #FAFFFB;
+    }
+
+    /* Vehicle Type Pills */
+    .vehicle-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .veh-btn {
+      padding: 11px 10px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--white);
+      color: var(--slate);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: all 0.15s ease;
+    }
+
+    .veh-btn:hover { border-color: var(--orange-border); background: var(--orange-soft); }
+
+    .veh-btn.selected {
+      background: var(--green);
+      border-color: var(--green-dark);
+      color: var(--white);
+      box-shadow: 0 2px 8px rgba(22, 163, 74, 0.25);
+    }
+
+    /* Location row */
+    .loc-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .loc-btn {
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1.5px solid var(--orange);
+      background: var(--orange-soft);
+      color: var(--orange-dark);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .loc-btn:hover { background: var(--orange); color: var(--white); }
+
+    .loc-status {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .loc-status a {
+      color: var(--orange-dark);
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    /* Checklist Items */
+    .check-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .check-item {
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 13px 12px;
+      background: var(--white);
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .check-item.answered {
+      border-color: var(--green-border);
+      background: #F6FEF8;
+    }
+
+    .check-item.missing {
+      border-color: var(--red);
+      background: #FFF5F5;
+      animation: shake 0.35s ease;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    .check-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      margin-bottom: 10px;
+    }
+
+    .check-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--orange-soft);
+      color: var(--orange-dark);
+      font-size: 11.5px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+      transition: all 0.2s ease;
+    }
+
+    .check-item.answered .check-num {
+      background: var(--green);
+      color: var(--white);
+    }
+
+    .check-text {
+      font-size: 13.8px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.35;
+    }
+
+    .options {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .opt-btn {
+      padding: 10px 6px;
+      border-radius: 9px;
+      border: 1.5px solid var(--border);
+      background: var(--white);
+      color: var(--slate);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+      font-family: inherit;
+    }
+
+    .opt-btn:hover {
+      border-color: var(--orange-border);
+      background: var(--orange-soft);
+    }
+
+    /* All selected options turn GREEN as requested */
+    .opt-btn.selected {
+      background: var(--green);
+      border-color: var(--green-dark);
+      color: var(--white);
+      box-shadow: 0 2px 8px rgba(22, 163, 74, 0.28);
+    }
+
+    /* Sticky Submit Footer */
+    .submit-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--white);
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+      box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.08);
+      z-index: 40;
+    }
+
+    .submit-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .submit-info {
+      font-size: 12.5px;
+      color: var(--slate);
+      font-weight: 600;
+    }
+
+    .submit-info strong {
+      color: var(--orange-dark);
+    }
+
+    .submit-info.ready strong {
+      color: var(--green-dark);
+    }
+
+    .submit-btn {
+      background: var(--orange);
+      color: var(--white);
+      border: none;
+      border-radius: 11px;
+      padding: 13px 22px;
+      font-size: 14.5px;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+      box-shadow: 0 4px 12px rgba(238, 114, 3, 0.3);
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .submit-btn:hover { background: var(--orange-dark); }
+
+    .submit-btn.ready {
+      background: var(--green);
+      box-shadow: 0 4px 12px rgba(22, 163, 74, 0.3);
+    }
+
+    .submit-btn.ready:hover { background: var(--green-dark); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--white);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 22px 20px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .ok-circle {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--green-soft);
+      color: var(--green);
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    .summary-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 12.5px;
+      color: var(--ink);
+      white-space: pre-wrap;
+      max-height: 240px;
+      overflow-y: auto;
+      margin: 12px 0 16px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .action-btn {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 10px;
+      border: none;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: inherit;
+      text-decoration: none;
+    }
+
+    .action-wa { background: #25D366; color: #FFFFFF; }
+    .action-mail { background: var(--orange); color: #FFFFFF; }
+    .action-close { background: var(--bg); color: var(--slate); border: 1px solid var(--border); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 84px;
+      transform: translateX(-50%) translateY(30px);
+      background: var(--ink);
+      color: var(--white);
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 150;
+      max-width: 92vw;
+      text-align: center;
+      border-left: 4px solid var(--orange);
+    }
+
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 560px) {
+      .field-grid { grid-template-columns: 1fr; }
+      .opt-btn { font-size: 11.8px; padding: 10px 4px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-mark">BH</div>
+          <div>
+            <h1>BORUSAN HEAVY</h1>
+            <p>Günlük Araç Kontrol Listesi</p>
+          </div>
+        </div>
+        <div class="date-badge" id="todayBadge">23.12.2026</div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-meta">
+          <span id="progressText">0 / 27 madde tamamlandı</span>
+          <span id="progressPct">%0</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- Auto-recognized driver banner -->
+    <div class="welcome-banner" id="welcomeBanner">
+      <div id="welcomeText">Hoş geldiniz! Bilgileriniz otomatik yüklendi.</div>
+      <button type="button" onclick="resetProfile()">Değiştir</button>
+    </div>
+
+    <!-- Step 1: Driver & Vehicle Info -->
+    <section class="card" id="infoCard">
+      <div class="card-title">
+        <span>1. Sürücü, Araç ve Konum Bilgileri</span>
+        <span class="tag">Zorunlu</span>
+      </div>
+
+      <div class="field-grid">
+        <div class="field full">
+          <label>Araç Türü <span class="req">*</span></label>
+          <div class="vehicle-grid" id="vehicleGrid">
+            <button type="button" class="veh-btn" data-val="Tır / Çekici" onclick="selectVehicle(this)">🚛 Tır / Çekici</button>
+            <button type="button" class="veh-btn" data-val="Dorse / Treyler" onclick="selectVehicle(this)">🚚 Dorse / Treyler</button>
+            <button type="button" class="veh-btn" data-val="Tır + Dorse" onclick="selectVehicle(this)">🛣️ Tır + Dorse</button>
+            <button type="button" class="veh-btn" data-val="Binek Araç" onclick="selectVehicle(this)">🚗 Binek Araç</button>
+            <button type="button" class="veh-btn" data-val="Eskort / Öncü Araç" onclick="selectVehicle(this)">🚐 Eskort / Öncü Araç</button>
+            <button type="button" class="veh-btn" data-val="Vinç / İş Makinesi" onclick="selectVehicle(this)">🏗️ Vinç / İş Makinesi</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="driverName">Ad Soyad <span class="req">*</span></label>
+          <input type="text" id="driverName" class="input" placeholder="Örn: Ahmet Yılmaz" oninput="onProfileChange()" />
+        </div>
+
+        <div class="field">
+          <label for="plateInput">Araç / Dorse Plakası <span class="req">*</span></label>
+          <input type="text" id="plateInput" class="input" placeholder="Örn: 34 BH 1234 / 34 DR 567" style="text-transform:uppercase;" oninput="onProfileChange()" />
+        </div>
+
+        <div class="field">
+          <label for="kmInput">Güncel KM <span class="req">*</span></label>
+          <input type="number" id="kmInput" class="input" inputmode="numeric" placeholder="Örn: 245800" oninput="updateProgress()" />
+        </div>
+
+        <div class="field">
+          <label for="ipBadge">Cihaz / IP Tanıma</label>
+          <input type="text" id="ipBadge" class="input" readonly value="Algılanıyor..." style="background:#F8FAFC;color:var(--muted);font-size:13px;" />
+        </div>
+
+        <div class="field full">
+          <label for="locationInput">Lokasyon (Haritadan Otomatik) <span class="req">*</span></label>
+          <div class="loc-row">
+            <input type="text" id="locationInput" class="input" placeholder="Konum alınıyor veya elle yazın..." oninput="updateProgress()" />
+            <button type="button" class="loc-btn" id="locBtn" onclick="fetchLocation(true)">📍 Konum Al</button>
+          </div>
+          <div class="loc-status" id="locStatus">Haritadan otomatik konum alınıyor...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 2: Belgeler -->
+    <section class="card">
+      <div class="card-title">
+        <span>2. Belgeler</span>
+        <span class="tag">3 Madde</span>
+      </div>
+      <div class="check-list" id="belgelerList"></div>
+    </section>
+
+    <!-- Step 3: Kontroller -->
+    <section class="card">
+      <div class="card-title">
+        <span>3. Araç &amp; Güvenlik Kontrolleri</span>
+        <span class="tag">24 Madde</span>
+      </div>
+      <div class="check-list" id="kontrollerList"></div>
+    </section>
+
+    <!-- Step 4: Notes -->
+    <section class="card">
+      <div class="card-title">
+        <span>4. Notlar / Arıza Açıklaması</span>
+        <span class="tag" style="background:#F1F5F9;color:var(--slate);border-color:var(--border);">Opsiyonel</span>
+      </div>
+      <div class="field">
+        <label for="notesInput">Varsa "Uygun Değil" maddeleri veya saha notunuzu yazın</label>
+        <textarea id="notesInput" class="textarea" rows="3" placeholder="Örn: Sağ arka sinyal ampulü zayıf, servise bilgi verildi..."></textarea>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Sticky Footer -->
+  <div class="submit-bar">
+    <div class="submit-inner">
+      <div class="submit-info" id="submitInfo">
+        Kalan: <strong id="remainingCount">27 madde</strong>
+      </div>
+      <button type="button" class="submit-btn" id="submitBtn" onclick="handleSubmit()">Onayla ve Gönder</button>
+    </div>
+  </div>
+
+  <!-- Result / Send Modal -->
+  <div class="modal-backdrop" id="sendModal" onclick="if(event.target===this) closeModal()">
+    <div class="modal">
+      <div class="modal-head">
+        <div class="ok-circle">✓</div>
+        <div>
+          <h2 style="font-size:16px;font-weight:800;">Kontrol Listesi Onaylandı</h2>
+          <p style="font-size:12.5px;color:var(--muted);" id="mailStatusText">Rapor WhatsApp ve E-posta gönderimine hazır.</p>
+        </div>
+      </div>
+      <div class="summary-box" id="summaryPreview"></div>
+      <div class="modal-actions">
+        <a id="waSendLink" href="#" target="_blank" rel="noopener" class="action-btn action-wa">
+          💬 WhatsApp ile Gönder
+        </a>
+        <a id="mailSendLink" href="#" class="action-btn action-mail">
+          ✉️ E-posta ile Gönder
+        </a>
+        <button type="button" class="action-btn action-close" onclick="closeModal()">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // === HEDEF AYARLARI (İstenen mail ve WhatsApp numarası buraya yazılır) ===
+    const CONFIG = {
+      targetEmail: "",           // Örn: "filo@borusan.com" (FormSubmit + mailto için)
+      targetWhatsAppPhone: "",   // Örn: "905XXXXXXXXX" (boşsa WhatsApp'ta kişi/grup seçtirir)
+    };
+
+    const BELGELER = [
+      "Ruhsat",
+      "Trafik Sigortası",
+      "Maddi Hasarlı Kaza Tespit Tutanağı Formu"
+    ];
+
+    const KONTROLLER = [
+      "Motor Yağı Seviyesi Uygun mu? Sızıntı Var mı?",
+      "Su Seviyesi Uygun mu?",
+      "Hava Hortumları / Hava Basıncı Uygun mu?",
+      "Treyler Lastik Basınçları Uygun mu? Gözle Kontrol Et",
+      "Çekici Lastik Basınçları Uygun mu? Gözle Kontrol Et",
+      "Zincir, Gerdirme (Gırgır) Mevcut mu?",
+      "Tekerlek Takozu Mevcut mu?",
+      "Farlar Çalışıyor mu?",
+      "Stop Lambaları Dorseler Dahil Çalışıyor mu?",
+      "Sinyaller Çalışıyor mu?",
+      "Geri Vites İkazı Çalışıyor mu?",
+      "Göstergeler Çalışıyor mu? İkaz Işığı Yanıyor mu?",
+      "Silecekler Çalışıyor mu?",
+      "Takograf veya Takometre Çalışıyor mu?",
+      "Cam / Ayna Hasarı Var mı?",
+      "Kaporta Hasarı Var mı?",
+      "Plakalar Temiz ve Yerinde mi?",
+      "Yakıt Deposunda Sızıntı Var mı? Kilidinde Sorun Var mı?",
+      "Stepne (En Az 1 Adet) Mevcut mu?",
+      "Kanat sabitleme ekipmanı (Saddle) kopilyaları mevcut mu?",
+      "Yangın tüpü mevcut mu? Kullanıma uygun mu?",
+      "İlk yardım kiti mevcut mu? Kullanıma uygun mu?",
+      "Döküntü kiti mevcut mu?",
+      "Cam suyu mevcut mu?"
+    ];
+
+    const ALL_ITEMS = [...BELGELER, ...KONTROLLER];
+    const TOTAL = ALL_ITEMS.length; // 27
+    const answers = {};
+    let selectedVehicle = "";
+    let detectedIp = "";
+    let coords = null;
+
+    const pad = n => String(n).padStart(2, "0");
+    function formatNow() {
+      const d = new Date();
+      return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function initDate() {
+      const d = new Date();
+      document.getElementById("todayBadge").textContent = `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
+    }
+
+    function renderList(containerId, items, startIdx) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = items.map((text, i) => {
+        const idx = startIdx + i;
+        return `
+          <div class="check-item" id="item-${idx}">
+            <div class="check-head">
+              <div class="check-num">${idx + 1}</div>
+              <div class="check-text">${text}</div>
+            </div>
+            <div class="options">
+              <button type="button" class="opt-btn" onclick="choose(${idx}, 'Uygun', this)">Uygun</button>
+              <button type="button" class="opt-btn" onclick="choose(${idx}, 'Uygun Değil', this)">Uygun Değil</button>
+              <button type="button" class="opt-btn" onclick="choose(${idx}, 'N/A', this)">N/A (İhtiyaç yok)</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function choose(idx, val, btn) {
+      answers[idx] = val;
+      const card = document.getElementById("item-" + idx);
+      card.classList.remove("missing");
+      card.classList.add("answered");
+      card.querySelectorAll(".opt-btn").forEach(b => b.classList.remove("selected"));
+      btn.classList.add("selected");
+      updateProgress();
+    }
+
+    function selectVehicle(btn) {
+      selectedVehicle = btn.dataset.val;
+      document.querySelectorAll(".veh-btn").forEach(b => b.classList.remove("selected"));
+      btn.classList.add("selected");
+      saveProfile();
+      updateProgress();
+    }
+
+    function updateProgress() {
+      const answeredCount = Object.keys(answers).length;
+      const pct = Math.round((answeredCount / TOTAL) * 100);
+      document.getElementById("progressText").textContent = `${answeredCount} / ${TOTAL} madde tamamlandı`;
+      document.getElementById("progressPct").textContent = `%${pct}`;
+      const fill = document.getElementById("progressFill");
+      fill.style.width = `${pct}%`;
+
+      const nameOk = document.getElementById("driverName").value.trim().length >= 2;
+      const plateOk = document.getElementById("plateInput").value.trim().length >= 4;
+      const kmOk = document.getElementById("kmInput").value.trim().length >= 1;
+      const locOk = document.getElementById("locationInput").value.trim().length >= 2;
+      const infoOk = Boolean(selectedVehicle && nameOk && plateOk && kmOk && locOk);
+      const allOk = answeredCount === TOTAL && infoOk;
+
+      document.getElementById("driverName").classList.toggle("filled", nameOk);
+      document.getElementById("plateInput").classList.toggle("filled", plateOk);
+      document.getElementById("kmInput").classList.toggle("filled", kmOk);
+      document.getElementById("locationInput").classList.toggle("filled", locOk);
+
+      const rem = TOTAL - answeredCount;
+      const infoEl = document.getElementById("submitInfo");
+      const btn = document.getElementById("submitBtn");
+
+      if (allOk) {
+        fill.classList.add("complete");
+        infoEl.classList.add("ready");
+        infoEl.innerHTML = `<strong>Tüm maddeler hazır ✓</strong>`;
+        btn.classList.add("ready");
+      } else {
+        fill.classList.remove("complete");
+        infoEl.classList.remove("ready");
+        btn.classList.remove("ready");
+        if (rem > 0) {
+          infoEl.innerHTML = `Kalan: <strong>${rem} madde</strong>`;
+        } else {
+          infoEl.innerHTML = `Eksik: <strong>Üst bilgiler</strong>`;
+        }
+      }
+    }
+
+    // === IP + Cihaz Otomatik Sürücü Tanıma ===
+    function getProfileStore() {
+      try { return JSON.parse(localStorage.getItem("bh_driver_profiles") || "{}"); }
+      catch { return {}; }
+    }
+
+    function saveProfile() {
+      const profile = {
+        name: document.getElementById("driverName").value.trim(),
+        plate: document.getElementById("plateInput").value.trim().toUpperCase(),
+        vehicle: selectedVehicle,
+        updatedAt: formatNow()
+      };
+      if (!profile.name && !profile.plate && !profile.vehicle) return;
+      const store = getProfileStore();
+      store._last = profile;
+      if (detectedIp) store[detectedIp] = profile;
+      try { localStorage.setItem("bh_driver_profiles", JSON.stringify(store)); } catch {}
+    }
+
+    function onProfileChange() {
+      saveProfile();
+      updateProgress();
+    }
+
+    function applyProfile(profile, viaIp) {
+      if (!profile) return;
+      if (profile.name) document.getElementById("driverName").value = profile.name;
+      if (profile.plate) document.getElementById("plateInput").value = profile.plate;
+      if (profile.vehicle) {
+        const matchBtn = [...document.querySelectorAll(".veh-btn")].find(b => b.dataset.val === profile.vehicle);
+        if (matchBtn) {
+          selectedVehicle = profile.vehicle;
+          document.querySelectorAll(".veh-btn").forEach(b => b.classList.remove("selected"));
+          matchBtn.classList.add("selected");
+        }
+      }
+      if (profile.name) {
+        const banner = document.getElementById("welcomeBanner");
+        document.getElementById("welcomeText").innerHTML =
+          `<strong>Hoş geldiniz, ${profile.name}!</strong> ${viaIp ? "(IP & cihaz eşleşti)" : "(Cihaz tanındı)"} — bilgileriniz dolduruldu.`;
+        banner.classList.add("show");
+      }
+      updateProgress();
+    }
+
+    function resetProfile() {
+      document.getElementById("driverName").value = "";
+      document.getElementById("plateInput").value = "";
+      selectedVehicle = "";
+      document.querySelectorAll(".veh-btn").forEach(b => b.classList.remove("selected"));
+      document.getElementById("welcomeBanner").classList.remove("show");
+      updateProgress();
+      document.getElementById("driverName").focus();
+    }
+
+    async function detectIpAndLoadProfile() {
+      const store = getProfileStore();
+      try {
+        const res = await fetch("https://api.ipify.org?format=json");
+        const data = await res.json();
+        detectedIp = data.ip || "";
+        document.getElementById("ipBadge").value = detectedIp ? `IP: ${detectedIp} (Kayıtlı)` : "Cihaz belleği aktif";
+        if (detectedIp && store[detectedIp]) {
+          applyProfile(store[detectedIp], true);
+          return;
+        }
+      } catch {
+        document.getElementById("ipBadge").value = "Cihaz belleği aktif";
+      }
+      if (store._last) applyProfile(store._last, false);
+    }
+
+    // === Otomatik GPS & Harita Konumu ===
+    function fetchLocation(userTriggered) {
+      const statusEl = document.getElementById("locStatus");
+      const locInput = document.getElementById("locationInput");
+      if (!navigator.geolocation) {
+        statusEl.textContent = "Tarayıcı konum desteklemiyor, lokasyonu elle yazabilirsiniz.";
+        return;
+      }
+      statusEl.textContent = "Haritadan GPS konumu alınıyor...";
+      navigator.geolocation.getCurrentPosition(
+        async pos => {
+          const lat = pos.coords.latitude.toFixed(5);
+          const lon = pos.coords.longitude.toFixed(5);
+          coords = { lat, lon };
+          const mapUrl = `https://maps.google.com/?q=${lat},${lon}`;
+          try {
+            const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&accept-language=tr`);
+            const j = await r.json();
+            const a = j.address || {};
+            const parts = [a.road || a.neighbourhood || a.suburb, a.town || a.county || a.city_district, a.province || a.city || a.state].filter(Boolean);
+            const label = parts.length ? parts.join(", ") : `${lat}, ${lon}`;
+            locInput.value = label;
+            statusEl.innerHTML = `✓ Konum doğrulandı (${lat}, ${lon}) · <a href="${mapUrl}" target="_blank" rel="noopener">Haritada Gör</a>`;
+          } catch {
+            locInput.value = `${lat}, ${lon}`;
+            statusEl.innerHTML = `✓ GPS alındı · <a href="${mapUrl}" target="_blank" rel="noopener">Haritada Gör</a>`;
+          }
+          updateProgress();
+        },
+        () => {
+          statusEl.textContent = userTriggered
+            ? "Konum izni verilmedi. Telefon ayarlarından izin verebilir veya elle yazabilirsiniz."
+            : "Otomatik konum için '📍 Konum Al' butonuna dokunun veya elle yazın.";
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+      );
+    }
+
+    // === Doğrulama ve Gönderim ===
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(window._tt);
+      window._tt = setTimeout(() => t.classList.remove("show"), 3500);
+    }
+
+    function buildReportText() {
+      const name = document.getElementById("driverName").value.trim();
+      const plate = document.getElementById("plateInput").value.trim().toUpperCase();
+      const km = document.getElementById("kmInput").value.trim();
+      const loc = document.getElementById("locationInput").value.trim();
+      const notes = document.getElementById("notesInput").value.trim();
+
+      let uygun = 0, uygunDegil = [], na = 0;
+      ALL_ITEMS.forEach((txt, i) => {
+        if (answers[i] === "Uygun") uygun++;
+        else if (answers[i] === "Uygun Değil") uygunDegil.push(`${i + 1}. ${txt}`);
+        else na++;
+      });
+
+      const lines = [
+        "BORUSAN HEAVY — GÜNLÜK ARAÇ KONTROL LİSTESİ",
+        `Tarih/Saat: ${formatNow()}`,
+        `Şoför: ${name}`,
+        `Araç Türü: ${selectedVehicle}`,
+        `Plaka: ${plate}`,
+        `Güncel KM: ${km} km`,
+        `Lokasyon: ${loc}`,
+      ];
+      if (coords) lines.push(`Harita: https://maps.google.com/?q=${coords.lat},${coords.lon}`);
+      if (detectedIp) lines.push(`IP: ${detectedIp}`);
+      lines.push(
+        "------------------------------",
+        `ÖZET: ✅ Uygun: ${uygun} | ❌ Uygun Değil: ${uygunDegil.length} | ⚪ N/A: ${na}`
+      );
+      if (uygunDegil.length) {
+        lines.push("", "⚠️ UYGUN DEĞİL İŞARETLENEN MADDELER:");
+        uygunDegil.forEach(item => lines.push(" - " + item));
+      } else {
+        lines.push("Araç tüm kontrollerden uygun geçti.");
+      }
+      if (notes) lines.push("", `NOTLAR: ${notes}`);
+      lines.push("", "DETAYLI KONTROL LİSTESİ:");
+      ALL_ITEMS.forEach((txt, i) => {
+        const icon = answers[i] === "Uygun" ? "✅" : (answers[i] === "Uygun Değil" ? "❌" : "⚪");
+        lines.push(`${i + 1}. ${icon} ${txt}: ${answers[i]}`);
+      });
+      return lines.join("\n");
+    }
+
+    async function handleSubmit() {
+      const name = document.getElementById("driverName").value.trim();
+      const plate = document.getElementById("plateInput").value.trim();
+      const km = document.getElementById("kmInput").value.trim();
+      const loc = document.getElementById("locationInput").value.trim();
+
+      if (!selectedVehicle || name.length < 2 || plate.length < 4 || !km || loc.length < 2) {
+        showToast("Lütfen araç türü, ad soyad, plaka, KM ve lokasyon alanlarını doldurun.");
+        document.getElementById("infoCard").scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
+
+      for (let i = 0; i < TOTAL; i++) {
+        if (!answers[i]) {
+          const el = document.getElementById("item-" + i);
+          el.classList.add("missing");
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+          showToast(`Eksik madde var! (${i + 1}. soru cevaplanmadı)`);
+          return;
+        }
+      }
+
+      saveProfile();
+      const report = buildReportText();
+      document.getElementById("summaryPreview").textContent = report;
+
+      const waBase = CONFIG.targetWhatsAppPhone
+        ? `https://wa.me/${CONFIG.targetWhatsAppPhone}?text=`
+        : `https://wa.me/?text=`;
+      document.getElementById("waSendLink").href = waBase + encodeURIComponent(report);
+
+      const subject = `Borusan Heavy Araç Checklist — ${plate.toUpperCase()} (${name}) — ${document.getElementById("todayBadge").textContent}`;
+      const mailTo = `mailto:${CONFIG.targetEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(report)}`;
+      document.getElementById("mailSendLink").href = mailTo;
+
+      // Eğer hedef e-posta tanımlıysa arka planda FormSubmit ile otomatik mail de gönder
+      const mailStatus = document.getElementById("mailStatusText");
+      if (CONFIG.targetEmail) {
+        mailStatus.textContent = "E-posta arka planda gönderiliyor...";
+        try {
+          await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(CONFIG.targetEmail)}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            body: JSON.stringify({ _subject: subject, rapor: report })
+          });
+          mailStatus.textContent = `✓ E-posta (${CONFIG.targetEmail}) otomatik gönderildi! WhatsApp için aşağıdan onaylayın.`;
+        } catch {
+          mailStatus.textContent = "Rapor hazır — aşağıdaki butonlarla WhatsApp ve E-posta gönderebilirsiniz.";
+        }
+      } else {
+        mailStatus.textContent = "Rapor hazır — aşağıdaki butonlarla WhatsApp ve E-posta gönderebilirsiniz.";
+      }
+
+      document.getElementById("sendModal").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("sendModal").classList.remove("open");
+    }
+
+    initDate();
+    renderList("belgelerList", BELGELER, 0);
+    renderList("kontrollerList", KONTROLLER, BELGELER.length);
+    updateProgress();
+    detectIpAndLoadProfile();
+    fetchLocation(false);
+  </script>
+</body>
+</html>
