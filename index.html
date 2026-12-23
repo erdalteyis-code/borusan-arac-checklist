@@ -448,53 +448,76 @@
     /* Inline Issue Box */
     .issue-box {
       display: none;
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px dashed var(--red-line);
-      gap: 8px;
+      margin-top: 12px;
+      padding: 12px;
+      background: var(--white);
+      border: 1px solid var(--red-line);
+      border-radius: 4px;
+      gap: 10px;
       flex-direction: column;
     }
 
     .check-row.state-bad .issue-box { display: flex; }
 
+    .issue-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--red-dark);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
     .issue-controls {
       display: flex;
       gap: 8px;
-      flex-wrap: wrap;
-      align-items: center;
+      flex-direction: column;
     }
 
     .issue-input {
-      flex: 1;
-      min-width: 200px;
-      padding: 8px 10px;
+      width: 100%;
+      padding: 9px 11px;
       border: 1px solid var(--red-line);
       border-radius: 4px;
       font-size: 13px;
       font-family: inherit;
-      background: var(--white);
+      background: #FFFDFD;
+      resize: vertical;
+      min-height: 58px;
     }
 
-    .issue-input:focus { outline: none; border-color: var(--red); }
+    .issue-input:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 2px rgba(200, 30, 30, 0.12); }
+
+    .issue-photo-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
 
     .photo-trigger {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 7px 11px;
+      padding: 8px 13px;
       border-radius: 4px;
       border: 1px solid var(--orange);
       background: var(--orange-tint);
       color: var(--orange-hover);
-      font-size: 12px;
+      font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
     }
 
     .check-row.state-bad .photo-trigger {
       border-color: var(--red);
-      background: var(--white);
-      color: var(--red);
+      background: var(--red-tint);
+      color: var(--red-dark);
+    }
+
+    .check-row.state-bad .photo-trigger:hover {
+      background: var(--red);
+      color: var(--white);
     }
 
     .thumbs {
@@ -1142,12 +1165,19 @@
               </div>
             </div>
             <div class="issue-box">
+              <div class="issue-title">
+                <span>Uygun Değil — Açıklama ve Fotoğraf</span>
+                <span style="font-weight:500;color:var(--muted);" id="pcount-${idx}">Fotoğraf eklenmedi</span>
+              </div>
               <div class="issue-controls">
-                <input type="text" class="issue-input" placeholder="Uygun değil nedeni / kısa not yazın..." oninput="itemNotes[${idx}] = this.value" />
-                <label class="photo-trigger">
-                  Fotoğraf Ekle
-                  <input type="file" accept="image/*" capture="environment" multiple style="display:none;" onchange="addItemPhotos(${idx}, this)" />
-                </label>
+                <textarea class="issue-input" rows="2" placeholder="Bu maddedeki arıza veya eksikliği açıklayın..." oninput="itemNotes[${idx}] = this.value"></textarea>
+                <div class="issue-photo-bar">
+                  <label class="photo-trigger">
+                    Fotoğraf Çek / Ekle
+                    <input type="file" accept="image/*" capture="environment" multiple style="display:none;" onchange="addItemPhotos(${idx}, this)" />
+                  </label>
+                  <span style="font-size:12px;color:var(--muted);">Telefondan kamera veya galeri açılır.</span>
+                </div>
               </div>
               <div class="thumbs" id="thumbs-${idx}"></div>
             </div>
@@ -1243,12 +1273,16 @@
       for (const f of input.files) itemPhotos[idx].push(await compressImage(f));
       input.value = "";
       renderThumbs("thumbs-" + idx, itemPhotos[idx], `removeItemPhoto(${idx}, `);
+      const lbl = document.getElementById("pcount-" + idx);
+      if (lbl) lbl.textContent = itemPhotos[idx].length ? `${itemPhotos[idx].length} fotoğraf eklendi` : "Fotoğraf eklenmedi";
     }
 
     function removeItemPhoto(idx, pos) {
       URL.revokeObjectURL(itemPhotos[idx][pos].url);
       itemPhotos[idx].splice(pos, 1);
       renderThumbs("thumbs-" + idx, itemPhotos[idx], `removeItemPhoto(${idx}, `);
+      const lbl = document.getElementById("pcount-" + idx);
+      if (lbl) lbl.textContent = itemPhotos[idx].length ? `${itemPhotos[idx].length} fotoğraf eklendi` : "Fotoğraf eklenmedi";
     }
 
     async function addGeneralPhotos(input) {
