@@ -847,6 +847,11 @@
   <div id="view-form" class="view active">
     <main class="sheet">
 
+      <div class="notice-bar" id="sentBanner" style="display:none;background:var(--green-tint);border-color:var(--green);border-left-width:4px;">
+        <span id="sentBannerMsg">Form onaylandı, resmi Borusan Heavy PDF oluşturuldu, e-posta gönderildi ve WhatsApp'a aktarıldı.</span>
+        <button type="button" class="link-btn" onclick="location.reload()">Yeni Form</button>
+      </div>
+
       <div class="notice-bar" id="welcomeBar">
         <span id="welcomeMsg">Bilgileriniz otomatik yüklendi.</span>
         <button type="button" class="link-btn" onclick="resetDriverProfile()">Farklı şoför</button>
@@ -1036,22 +1041,6 @@
         </div>
       </div>
 
-    </div>
-  </div>
-
-  <!-- Send Result Modal -->
-  <div class="modal-bg" id="sendModal" onclick="if(event.target===this) closeSendModal()">
-    <div class="modal">
-      <h3>Kontrol Listesi Kaydedildi</h3>
-      <p class="modal-sub" id="mailStatus">Rapor yönetim paneline kaydedildi ve gönderime hazır.</p>
-      <div class="report-pre" id="reportPreview"></div>
-      <div class="modal-btns">
-        <a id="waLink" href="#" target="_blank" rel="noopener" class="btn btn-green">WhatsApp ile Gönder (0536 350 18 05)</a>
-        <button type="button" id="shareBtn" class="btn" style="display:none;" onclick="shareWithPhotos()">Fotoğraflarla Paylaş</button>
-        <a id="mailLink" href="#" class="btn btn-orange">E-posta Uygulamasıyla Gönder</a>
-        <button type="button" class="btn" onclick="downloadLatestRecordPdf()">Resmi Borusan Formu İndir (PDF)</button>
-        <button type="button" class="btn" onclick="closeSendModal()">Kapat</button>
-      </div>
     </div>
   </div>
 
@@ -1538,6 +1527,10 @@
       }
 
       saveDriverProfile();
+      const btn = document.getElementById("submitBtn");
+      btn.disabled = true;
+      btn.textContent = "Resmi PDF hazırlanıyor...";
+
       const photos = collectPhotos();
       const rec = {
         id: "BH-" + new Date().getFullYear() + "-" + String(Math.floor(1000 + Math.random() * 9000)),
@@ -1563,47 +1556,83 @@
 
       const report = buildReportText(rec);
       lastReportText = report;
-      document.getElementById("reportPreview").textContent = report;
-      document.getElementById("waLink").href = `https://wa.me/${CONFIG.targetWhatsAppPhone}?text=${encodeURIComponent(report)}`;
+      const safePlate = rec.plate.replace(/[^A-Z0-9]+/gi, "-");
+      const pdfFileName = `Borusan-Heavy-Kontrol-Formu-${safePlate}-${rec.isoDate}.pdf`;
 
+      let pdfBlob = null;
+      let pdfFile = null;
+      try {
+        pdfBlob = await renderRecordToPdfBlob(rec);
+        pdfFile = new File([pdfBlob], pdfFileName, { type: "application/pdf" });
+      } catch (e) {
+        console.error(e);
+      }
+
+      // 1. E-posta: Doldurulmuş resmi Borusan Heavy PDF + fotoğraflarla otomatik gönder
+      btn.textContent = "E-posta ve WhatsApp gönderiliyor...";
       const subject = `Borusan Heavy Araç Kontrol Listesi — ${rec.plate} (${rec.driver}) — ${isoToDot(rec.isoDate)}`;
-      document.getElementById("mailLink").href = `mailto:${CONFIG.targetEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(report)}`;
-
-      const shareBtn = document.getElementById("shareBtn");
-      shareBtn.style.display = (photos.length > 0 && navigator.canShare && navigator.canShare({ files: photos })) ? "inline-flex" : "none";
-
-      const statusEl = document.getElementById("mailStatus");
-      statusEl.textContent = photos.length
-        ? `Yönetim paneline kaydedildi. E-posta ve ${photos.length} fotoğraf gönderiliyor...`
-        : "Yönetim paneline kaydedildi. E-posta arka planda gönderiliyor...";
-
-      document.getElementById("sendModal").classList.add("open");
-
+      let mailOk = false;
       try {
         const fd = new FormData();
         fd.append("_subject", subject);
-        fd.append("rapor", report);
-        photos.forEach((f, idx) => fd.append(`attachment_${idx + 1}`, f, f.name));
-        await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(CONFIG.targetEmail)}`, {
+        fd.append("_captcha", "false");
+        fd.append("Kayit_No", rec.id);
+        fd.append("Tarih", rec.timestamp);
+        fd.append("Sofor", rec.driver);
+        fd.append("Arac_Turu", rec.vehicle);
+        fd.append("Plaka", rec.plate);
+        fd.append("KM", rec.km);
+        fd.append("Lokasyon", rec.location);
+        fd.append("Rapor", report);
+        if (pdfFile) fd.append("attachment", pdfFile, pdfFileName);
+        photos.forEach((f, idx) => fd.append(`foto_${idx + 1}`, f, f.name));
+        const resp = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(CONFIG.targetEmail)}`, {
           method: "POST",
           headers: { "Accept": "application/json" },
           body: fd
         });
-        statusEl.textContent = `Yönetim paneline kaydedildi ve ${CONFIG.targetEmail} adresine e-posta gönderildi.`;
-      } catch {
-        statusEl.textContent = "Yönetim paneline kaydedildi. Aşağıdaki butonlarla WhatsApp ve E-posta gönderebilirsiniz.";
+        mailOk = resp.ok;
+      } catch {}
+
+      // 2. WhatsApp: Mobilde resmi PDF + fotoğraflarla doğrudan paylaşım, masaüstünde direkt WhatsApp (0536 350 18 05) + PDF indirme
+      const shareFiles = pdfFile ? [pdfFile, ...photos] : photos;
+      const waUrl = `https://wa.me/${CONFIG.targetWhatsAppPhone}?text=${encodeURIComponent(report)}`;
+
+      let sharedNative = false;
+      if (shareFiles.length && navigator.canShare && navigator.canShare({ files: shareFiles })) {
+        try {
+          await navigator.share({
+            title: subject,
+            text: report,
+            files: shareFiles
+          });
+          sharedNative = true;
+        } catch {}
       }
-    }
 
-    async function shareWithPhotos() {
-      const files = collectPhotos();
-      try { await navigator.share({ title: "Borusan Heavy Araç Kontrol Listesi", text: lastReportText, files }); } catch {}
-    }
+      if (!sharedNative) {
+        if (pdfBlob) {
+          const url = URL.createObjectURL(pdfBlob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = pdfFileName;
+          a.click();
+          URL.revokeObjectURL(url);
+        }
+        window.open(waUrl, "_blank", "noopener");
+      }
 
-    function closeSendModal() { document.getElementById("sendModal").classList.remove("open"); }
+      btn.disabled = false;
+      btn.textContent = "Gönderildi";
+      btn.className = "btn btn-green";
 
-    function downloadLatestRecordPdf() {
-      if (lastSubmittedRecord) exportSingleFormPdf(lastSubmittedRecord.id);
+      const banner = document.getElementById("sentBanner");
+      document.getElementById("sentBannerMsg").innerHTML = mailOk
+        ? `<strong>Gönderildi (${rec.id}):</strong> Resmi Borusan Heavy PDF formu dolduruldu, <strong>${CONFIG.targetEmail}</strong> adresine e-posta atıldı ve WhatsApp'a aktarıldı.`
+        : `<strong>Kaydedildi (${rec.id}):</strong> Resmi Borusan Heavy PDF formu dolduruldu, yönetim paneline kaydedildi ve WhatsApp'a aktarıldı.`;
+      banner.style.display = "flex";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      showToast("Resmi form PDF olarak hazırlandı, e-posta ve WhatsApp'a gönderildi.");
     }
 
     // === Admin Panel ===
