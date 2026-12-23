@@ -962,12 +962,12 @@
   <div id="view-admin" class="view">
     <div class="admin-wrap">
 
-      <!-- PIN Gate -->
+      <!-- Password Gate -->
       <div class="pin-gate" id="adminLock">
         <h2>Yönetim Paneli Girişi</h2>
-        <p>Kayıtları görüntülemek, Excel veya Borusan Heavy resmi formu olarak indirmek için yönetici PIN kodunu girin. (Varsayılan PIN: <strong>1234</strong>)</p>
+        <p>Kayıtları görüntülemek, Excel veya Borusan Heavy resmi formu olarak indirmek için yönetici şifresini girin.</p>
         <div style="display:flex;gap:8px;">
-          <input type="password" id="pinInput" class="input" placeholder="PIN kodu" onkeydown="if(event.key==='Enter') unlockAdmin()" />
+          <input type="password" id="pinInput" class="input" placeholder="Yönetici şifresi" onkeydown="if(event.key==='Enter') unlockAdmin()" />
           <button type="button" class="btn btn-orange" onclick="unlockAdmin()">Giriş</button>
         </div>
       </div>
@@ -1064,7 +1064,7 @@
     const CONFIG = {
       targetEmail: "erdal.acikgoz@borusan.com",
       targetWhatsAppPhone: "905363501805",
-      adminPin: "1234"
+      adminPassHash: "471acda3a675b1b8c8e7224a0e2e0bf22a9737dbdc6fa99d2f1f5bf3bda4ba44"
     };
 
     const BELGELER = [
@@ -1607,15 +1607,21 @@
     }
 
     // === Admin Panel ===
-    function unlockAdmin() {
-      const val = document.getElementById("pinInput").value.trim();
-      if (val === CONFIG.adminPin) {
+    async function sha256Hex(text) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    async function unlockAdmin() {
+      const val = document.getElementById("pinInput").value;
+      const hash = await sha256Hex(val);
+      if (hash === CONFIG.adminPassHash) {
         adminUnlocked = true;
         document.getElementById("adminLock").style.display = "none";
         document.getElementById("adminContent").style.display = "block";
         renderAdmin();
       } else {
-        showToast("Hatalı PIN kodu.");
+        showToast("Hatalı yönetici şifresi.");
       }
     }
 
