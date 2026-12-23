@@ -1052,7 +1052,7 @@
   <script>
     const CONFIG = {
       targetEmail: "erdal.acikgoz@borusan.com",
-      targetWhatsAppPhone: "905363501805",
+      targetWhatsAppPhone: "905438986136",
       adminPassHash: "471acda3a675b1b8c8e7224a0e2e0bf22a9737dbdc6fa99d2f1f5bf3bda4ba44"
     };
 
@@ -1619,7 +1619,7 @@
           a.click();
           URL.revokeObjectURL(url);
         }
-        window.open(waUrl, "_blank", "noopener");
+        setTimeout(() => { window.location.href = waUrl; }, 450);
       }
 
       btn.disabled = false;
@@ -1628,8 +1628,8 @@
 
       const banner = document.getElementById("sentBanner");
       document.getElementById("sentBannerMsg").innerHTML = mailOk
-        ? `<strong>Gönderildi (${rec.id}):</strong> Resmi Borusan Heavy PDF formu dolduruldu, <strong>${CONFIG.targetEmail}</strong> adresine e-posta atıldı ve WhatsApp'a aktarıldı.`
-        : `<strong>Kaydedildi (${rec.id}):</strong> Resmi Borusan Heavy PDF formu dolduruldu, yönetim paneline kaydedildi ve WhatsApp'a aktarıldı.`;
+        ? `<strong>Gönderildi (${rec.id}):</strong> Resmi PDF dolduruldu, <strong>${CONFIG.targetEmail}</strong> adresine e-posta atıldı ve WhatsApp (0543 898 61 36) açılıyor. <a href="${waUrl}" style="color:var(--green-dark);font-weight:700;margin-left:6px;">WhatsApp açılmadıysa tıkla</a>`
+        : `<strong>Kaydedildi (${rec.id}):</strong> Resmi PDF dolduruldu, yönetim paneline kaydedildi ve WhatsApp (0543 898 61 36) açılıyor. <a href="${waUrl}" style="color:var(--green-dark);font-weight:700;margin-left:6px;">WhatsApp açılmadıysa tıkla</a>`;
       banner.style.display = "flex";
       window.scrollTo({ top: 0, behavior: "smooth" });
       showToast("Resmi form PDF olarak hazırlandı, e-posta ve WhatsApp'a gönderildi.");
